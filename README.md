@@ -29,10 +29,13 @@ catalogue of every scene: [docs/tour.mp4](docs/tour.mp4).
   checker that lists every word it had to guess (`./beatreel say "..."`), so names, acronyms and prices
   come out right.
 - **Word-synced captions**: each word pops in as it is spoken, key words (`_like this_`) get a highlight.
-- **One idea per beat, cut into shots**: about 60 animated scenes (cards, numbers that roll, terminals that type, checklists that
+- **One idea per beat, cut into shots**: about 75 animated scenes (cards, numbers that roll, terminals that type, checklists that
   tick, code that scrolls, charts, gauges, a world map, dominoes, status boards, file conversions, star bursts,
   follow cards ...). Every piece lands on the word that names it (`"at": "word:checklist"`), entrances vary
   from shot to shot, impacts shake the frame and throw sparks, and every scene is scaled to fit the frame.
+- **Market & money scenes**: a split-flap board, a leaderboard with a crown, a cash counter with bill stacks, slot
+  reels, a stock quote, a receipt, a trading app, an ownership pie, a stock certificate, an ID badge and more, for
+  numbers-heavy stories (`examples/ipo/`). People in them get cartoon faces with `"av": "face:<name>"`.
 - **Two presenters drawn in code**: Kai and Maya (`"character": "maya"`), on screen the whole video: lip movement on every word, blinks,
   25+ poses and moods (`docs/kai-poses.jpg`), and he moves between left, centre and right along the bottom.
   Recolour them, ask your coding agent to draw a new presenter on the same rig (SKILL.md, "Make your own
