@@ -50,7 +50,8 @@ def _engine():
 
 NUM = r"\d+(?:[.,]\d+)?"
 RULES = [
-    (re.compile(rf"\$({NUM})\s*([kKmMbB])\b"), lambda m: f"{m[1]} {dict(k='thousand', m='million', b='billion')[m[2].lower()]} dollars"),
+    (re.compile(rf"\$({NUM})\s+(thousand|million|billion|trillion)\b", re.I), lambda m: f"{m[1]} {m[2].lower()} dollars"),   # $81.3 billion
+    (re.compile(rf"\$({NUM})\s*([kKmMbBtT])\b"), lambda m: f"{m[1]} {dict(k='thousand', m='million', b='billion', t='trillion')[m[2].lower()]} dollars"),
     (re.compile(rf"\$({NUM})(?:\s*/\s*|\s+per\s+)(mo|month|yr|year|day|user|seat)\b"),
      lambda m: f"{m[1]} dollars a {dict(mo='month', yr='year').get(m[2], m[2])}"),
     (re.compile(rf"\$({NUM})"), lambda m: f"{m[1]} dollars"),

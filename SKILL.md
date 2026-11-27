@@ -151,6 +151,35 @@ bottom.
 | `profile` | img, handle, cat, bio, covers, tapAt, gridAt |
 | `html` | html (escape hatch) |
 
+**Market & money scenes** (`engine/market.js`): dark cards with a heavy condensed type, built for numbers, records
+and money stories. With a presenter they keep to the top 720 px of the scene area so they stay above Kai's head
+(`maxH` changes that). Logos: `logoIcon` + `logoColor` on the scene, or `icon` + `color` on a row or car. Times
+inside rows, reels and lines (`"at": "word:x"`) resolve like any other time.
+
+| type | keys |
+|---|---|
+| `flapboard` | logoIcon, rows [{t, at, cls: "sm" / "gr"}], stamp, stampAt: a split-flap board flipping to the text |
+| `leaderboard` | title, top {n, y, v, icon}, rows [{n, y, v, icon}], dropAt, crownAt: a newcomer drops in at #1 |
+| `cash` | to, prefix ("$"), suffix ("B"), decimals (1), countAt, countDur, sub, subAt, stacks [heights]: money counting up with bills |
+| `slots` | title, reels [{v, cap, at}]: slot-machine reels landing one by one |
+| `tilewall` | n, label, countAt, countDur, prefix, suffix: a wall of tiles while a count runs |
+| `quote` | sym, name, logoIcon, price, min, max, lo, hi, range, priceAt, tag, tagAt: a stock quote overshooting its range |
+| `crowd` | n, label, countAt: a crowd of people filling in |
+| `certificate` | co, c1, c1s, logoIcon, c1At, c2k, c2, vest [..], c2At: a stock certificate and an option grant |
+| `divide` | a, b, ans, per, aAt, bAt, ansAt, perAt: a division with the answer slamming in |
+| `badge` | av, logoIcon, co, role, sub, tag, tagAt: an ID badge on a lanyard |
+| `team` | people [{n, av}], label, numAt, peopleAt: a number, then each person's face |
+| `receipt` | title, lines [{k, v, at, cls: "tot"}], stampAt: a receipt printing |
+| `question` | a, b, aAt, bAt: a big question mark, then a lock turning into a globe |
+| `broker` | sym, name, price, chg, line [values], quoteAt, buyAt, btn, filled: a trading app, BUY tapped |
+| `pie` | slice (degrees), logoIcon, you, youAt, logoAt, cap, capAt: one slice slides out as yours |
+| `race` | s1, s2, switchAt, cars [{n, icon, color, c, x0, x1}]: a two-lane race, the sign flips |
+| `street` | sign, signAt, tape [{t, up, dn}]: a street sign and scrolling ticker tape |
+
+Faces for people (`av` in `badge` and `team`): `"face:dario"` or `"face:daniela:female"` draws a cartoon face
+(the name picks hair, skin and clothes, so the same name always gets the same face; not a likeness of anyone), or
+give an image path. `examples/ipo/` uses most of these.
+
 `examples/tour/` shows most of them one per beat.
 
 ## Presenter (Kai or Maya)

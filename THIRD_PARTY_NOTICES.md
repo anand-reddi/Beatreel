@@ -23,6 +23,7 @@ beatreel's own code (everything in this repository except the files listed under
 | [HyperFrames](https://www.npmjs.com/package/hyperframes) (run with `npx`) | rendering HTML to video | Apache 2.0 |
 | [Iconify](https://iconify.design) icon sets: logos, simple-icons, devicon, lucide, tabler, fluent-emoji-flat | icons | CC0 / MIT / ISC per set. Brand logos stay their owners' trademarks. |
 | [earshot](https://github.com/Leonxlnx/earshot) (optional, `setup.sh --sfx`) | sound effects | MIT |
+| [DiceBear](https://www.dicebear.com) (npm `@dicebear/core`, `@dicebear/collection`), "Avataaars" style by Pablo Stanley | cartoon faces (`"av": "face:..."`) | MIT (DiceBear code); Avataaars design: free for personal and commercial use |
 
 Videos you make with beatreel are yours. If you put brand logos, screenshots or other people's material in a
 video, you are responsible for having the right to use them.

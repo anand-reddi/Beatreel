@@ -8,7 +8,7 @@
 
 The voice is Kokoro (local, offline) with misaki pronunciation (core/), the picture is the HTML/GSAP engine in
 engine/, rendered by HyperFrames. See README.md and SKILL.md for the script format."""
-import json, os, re, shutil, subprocess, sys
+import base64, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -95,6 +95,14 @@ def at_time(v, tm, i, t0):
     return word_time(tm, i, m.group(1), int(m.group(2) or 1) - 1) - 0.06 + float(m.group(3) or 0)
 
 
+def faces(spec, work):
+    """a cartoon face (DiceBear "avataaars", engine/faces.js) as a data URI: spec "<seed>" or "<seed>:female" / ":male"."""
+    seed, _, look = spec.partition(":")
+    out = subprocess.run(["node", os.path.join(HERE, "engine", "faces.js"), seed, look or "male"], capture_output=True, text=True, cwd=HERE)
+    if out.returncode: raise SystemExit("faces: " + (out.stderr.strip() or "node failed") + "  (run: npm install in " + HERE + ")")
+    return "data:image/svg+xml;base64," + base64.b64encode(out.stdout.encode()).decode()
+
+
 def icon(name, size=120, color="#111"):
     from core import icons
     return icons.svg(name, size, color)
@@ -104,7 +112,10 @@ TIME_LISTS = ("ticks", "hiAt", "ringAt", "ats", "downAt", "crossAt", "chipAt")
 TIME_ONE = ("rightAt", "dropAt", "tapAt", "claudeAt", "outsiderAt", "leaveAt", "endAt", "strikeAt", "checkAt", "answerAt",
             "linkAt", "sortAt", "markAt", "sendAt", "flipAt", "scanAt", "plugAt", "at2", "redAt", "darkAt",
             "crackAt", "logoAt", "arcsAt", "labelAt", "doneAt", "bugAt", "drawAt", "fallAt", "pressAt", "freezeAt", "countAt", "releaseAt", "okAt", "spinAt",
-            "openAt", "typeAt", "tagAt", "suckAt", "outAt", "drainAt", "rollAt", "burstAt", "splitAt", "textAt", "picAt", "shatterAt")
+            "openAt", "typeAt", "tagAt", "suckAt", "outAt", "drainAt", "rollAt", "burstAt", "splitAt", "textAt", "picAt", "shatterAt",
+            "stampAt", "crownAt", "subAt", "priceAt", "quoteAt", "buyAt", "youAt", "capAt", "aAt", "bAt", "ansAt", "perAt",
+            "c1At", "c2At", "numAt", "peopleAt", "signAt", "switchAt")
+NESTED = ("rows", "reels", "lines", "people", "cars", "top")   # lists of dicts (or one dict) whose "at", "icon" and "av" are resolved too
 
 
 def blocks(tm, max_words=7):
@@ -160,6 +171,24 @@ def build(sc, tm, work):
         for m in o.get("marks", []):
             for k in ("at", "until"):
                 if k in m: m[k] = r3(at_time(m[k], tm, i, t0))
+        def face_or_file(v):   # "face:<seed>[:female]" draws a cartoon face; a path is copied into the page
+            if not isinstance(v, str) or v.startswith(("http", "data:")): return v
+            if v.startswith("face:"): return faces(v[5:], work)
+            src = v if os.path.isabs(v) else os.path.join(sc["_dir"], v); dst = "assets/" + os.path.basename(src)
+            shutil.copy(src, os.path.join(work, "page", dst)); return dst
+        if "av" in o: o["av"] = face_or_file(o["av"])
+        for k in NESTED:
+            if k not in o: continue
+            one = isinstance(o[k], dict); lst = [o[k]] if one else o[k]
+            if not (isinstance(lst, list) and lst and isinstance(lst[0], dict)): continue
+            out_ = []
+            for d_ in lst:
+                d_ = dict(d_)
+                if "at" in d_: d_["at"] = r3(at_time(d_["at"], tm, i, t0))
+                if d_.get("icon"): d_["svg"] = icon(d_["icon"], 96, d_.get("color", "#111"))
+                if "av" in d_: d_["av"] = face_or_file(d_["av"])
+                out_.append(d_)
+            o[k] = out_[0] if one else out_
         if o.get("icon"): o["svg"] = icon(o["icon"], 160, o.get("color", "#111"))
         for k in [k for k in o if k.endswith("Icon")]:
             if o.get(k): o[k[:-4] + "Svg"] = icon(o[k], 160, o.get(k[:-4] + "Color", "#fff"))
@@ -278,7 +307,7 @@ def presenter(sc, bounds, dur):
 def page(sc, tm, work):
     pg = os.path.join(work, "page"); shutil.rmtree(pg, ignore_errors=True); os.makedirs(os.path.join(pg, "assets"))
     shutil.copytree(os.path.join(HERE, "engine", "fonts"), os.path.join(pg, "fonts"))
-    for f in ("beats.js", "avatar.js", "style.css", "worldmap.js"): shutil.copy(os.path.join(HERE, "engine", f), pg)
+    for f in ("beats.js", "avatar.js", "style.css", "worldmap.js", "market.js"): shutil.copy(os.path.join(HERE, "engine", f), pg)
     shutil.copy(gsap_js(), os.path.join(pg, "gsap.min.js"))
     reel, bounds, cues = build(sc, tm, work)
     src, pres = presenter(sc, bounds, tm["duration"])
@@ -300,7 +329,7 @@ def page(sc, tm, work):
   <div id="meta"></div><div id="cap"></div><div id="heroes"></div>{pres}<div id="wipe"></div></div>
  <div id="vids" style="display:none">{vids}</div>
 </div>
-<script>window.REEL = {json.dumps(reel)};</script><script src="worldmap.js"></script><script src="beats.js"></script><script src="avatar.js"></script></body></html>'''
+<script>window.REEL = {json.dumps(reel)};</script><script src="worldmap.js"></script><script src="market.js"></script><script src="beats.js"></script><script src="avatar.js"></script></body></html>'''
     open(os.path.join(pg, "index.html"), "w").write(html)
     return bounds, cues
 

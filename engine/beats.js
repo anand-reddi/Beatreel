@@ -490,6 +490,8 @@
         tl.fromTo(sp, { x: 0, y: 0, scale: .3, rotation: 0 }, { x: Math.cos(ang) * r, y: Math.sin(ang) * r, scale: .6 + rnd() * .9, rotation: (rnd() - .5) * 360, opacity: 0, duration: 1.2, ease: 'power2.out', immediateRender: false }, b); }
       const tx = e.querySelector('.stxt'); vis(tx, a + .25); tl.fromTo(tx, { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: .35, ease: 'back.out(2)', immediateRender: false }, a + .25); },
   };
+  // scene packs (engine/market.js, ...) register more scene types
+  (window.BEATREEL_PACKS || []).forEach(p => Object.assign(B, p({ tl, $, esc, vis, on, rnd, CK, XX, R })));
   // ---- effects: varied entrances, a camera shake on impacts, sparks
   const AUTO_IN = ['pop', 'zoom', 'left', 'up', 'right', 'flip', 'pop', 'swing']; let nIn = 0;
   const shake = (t, a) => tl.fromTo(heroes, { x: a, y: -a * .5, rotation: .4 }, { x: 0, y: 0, rotation: 0, duration: .45, ease: 'elastic.out(1.4, .28)', immediateRender: false }, t);
@@ -506,10 +508,11 @@
     let S1 = (o.scale || 1) * (owner ? 1 : (R.heroScale ?? 1.3));
     if (!owner && o.fit !== false) {   // keep it inside the frame: scale down to fit 960 px wide and the zone's height
       const w = inner.offsetWidth, h = inner.offsetHeight, x = o.x ?? CX, xr = R.wide && !R.nopres ? 1330 : FW - 30;
-      const maxW = Math.min(R.wide ? 1180 : 980, 2 * Math.min(x - 30, xr - x)), maxH = (Z[1] - Z[0]) * 1.02;
+      const capH = !R.nopres && inner.dataset.maxh ? +inner.dataset.maxh : 1e9;   // a scene can cap its height so it stays above the presenter's head
+      const maxW = Math.min(R.wide ? 1180 : 980, 2 * Math.min(x - 30, xr - x)), maxH = Math.min((Z[1] - Z[0]) * 1.02, capH);
       const slack = ['num', 'scramble', 'stamp', 'sticker', 'wordmark', 'starburst'].includes(o.type) ? .8 : .97;   // big type: room for wider webfont glyphs
       if (w && h) { S1 = Math.min(S1, maxW * slack / w, maxH / h);
-        if (o.y == null) { const half = h * S1 / 2; e.style.top = Math.min(Math.max(ZC, Z[0] + half), Z[1] - half) + 'px'; } } }
+        if (o.y == null) { const half = h * S1 / 2; e.style.top = (capH < 1e9 ? Z[0] + 10 + half : Math.min(Math.max(ZC, Z[0] + half), Z[1] - half)) + 'px'; } } }
     gsap.set(e, { xPercent: -50, yPercent: -50, rotation: o.rot || 0, scale: S1 });
     vis(e, t, u);
     const stamp = o.type === 'stamp', stk = o.type === 'sticker';
