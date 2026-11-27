@@ -56,8 +56,10 @@ Run `bash <this folder>/setup.sh` once if `.venv` doesn't exist here yet. Step-b
 bg, ink, card, bad}, `theme` (`studio` default, `night`, `paper`, or your own), `voice` {name, speed (default 1.1), say,
 gap_beat (0.2 s), gap_line (0.09 s), natural}, `music` {style: "soft" | "beat" | "none" (default), level (dB, default -33), bpm, transpose, duck_db},
 `sfx` (false = no sound effects; on by default, from `engine/sfx/`), `sfx_level` (default -26), `intro` {sound: "file.wav", gain, lead},
-`character` ("kai" default, "maya", "none", or a folder path), `avatar_colors`, `presenter` {scale, y},
+`character` ("kai" default, "maya", "echo", "none", or a folder path), `avatar_colors`, `presenter` {scale, y},
 `caption_words` (words per caption block, default 7), `caption_y` (y px, or [with presenter, without]),
+`style` (a style pack, see "Style packs": fluid, code, devkit, objects, world, social, workshop, showcase, flow, flood),
+`swap` {"old text": "new text"} (rewrites fixed text inside scenes), `floods` (colour floods, style packs), `set_shift`,
 `hero_scale` (every scene, default 1.3; scenes are scaled down to fit the frame anyway), `fx` (false = no
 auto entrances, shakes, sparks), `presenter_move` (false = Kai stays centred), `hero_x`, `max_hold`, `meta` (true = slug row on top) + `counter`
 {label, start}.
@@ -182,17 +184,50 @@ give an image path. `examples/ipo/` uses most of these.
 
 `examples/tour/` shows most of them one per beat.
 
-## Presenter (Kai or Maya)
+## Style packs
+
+Ten more looks, about 160 scenes, in `engine/kit.js`. Pick one with `"style": "flow"` at the top of the script: it
+sets the `kit` theme (black grid paper, Archivo, red accents) and a slightly smaller presenter, and anything you set
+yourself wins. Scenes from every pack work in any reel; the presenter stays on unless `"character": "none"`.
+
+| style | look |
+|---|---|
+| `fluid` | app and phone cards for product stories: paywall, live monitor, pull request, price tag, share and follow cards |
+| `code` | code morphing between languages, an agent at work, a spotlight, a wall of names |
+| `devkit` | gauges, repo badges, an agent deck, a slash menu, hooks, installs, a usage dashboard, a heatmap |
+| `objects` | real objects around a phone: a drawer, a second screen, widget grids, an icon wall |
+| `world` | one studio set that plays out over many lines |
+| `social` | creator-tool cards: follower growth, a swipe file, ranked hooks, captions, a carousel, a week planner |
+| `workshop` | lit physical sets that fill the frame: desk lamp, pegboard, typewriter, receipt printer (plus 16:9 sets) |
+| `showcase` | full-frame rooms with Wrenchy, a little red helper bot, and comment / DM outros |
+| `flow` | UI cards from search to install, colour floods, and a little orange robot guide |
+| `flood` | kinetic type on full-colour floods: a big hook, waving, shattering and stacking words |
+
+Every scene, its keys and what it shows: `docs/STYLES.md`. `examples/tide/` is a whole script (`flow` with Echo).
+What to know when writing for them:
+
+- Any key ending in `At`, `at` inside lists and `end` take times like any other (`"word:x"`).
+- Logos take an Iconify name anywhere (`"gh": "simple-icons:github"`); image and video paths are copied in.
+- Many scenes carry default labels from the reels they were made for; set the scene's own keys where it has them
+  (`name`, `repo`, `stars`, `title`) and rewrite the rest with `"swap": {"old": "new"}`.
+- Whole-frame sets fill the frame with the presenter in front; `"shift": 170` on a scene (or `"set_shift"` for the
+  reel) moves one down below the caption.
+- Look at the frames sheet before rendering: these scenes were drawn for particular reels, so check every label.
+
+## Presenter (Kai, Maya or Echo)
 
 Kai is the default. **When someone asks for a female presenter**, set `"character": "maya"`: the same rig and
 poses with long hair, lashes, lips, earrings and her own palette, and the default voice switches to a female one
-(`af_heart`; other female voices: `af_bella`, `af_nicole`, `af_sarah`, `bf_emma`, `bf_isabella`). Recolour either
-with `avatar_colors`. Both stay on screen the whole video and move left / centre / right (`kai` per beat).
+(`af_heart`; other female voices: `af_bella`, `af_nicole`, `af_sarah`, `bf_emma`, `bf_isabella`). **For a robot
+presenter**, `"character": "echo"`: a fedora, a black visor face with blue LED eyes and an LED mouth that shows
+equaliser bars while he talks, an open overshirt and a chain; his voice is Kokoro's `am_echo`. Recolour any of them
+with `avatar_colors`. They stay on screen the whole video and move left / centre / right (`kai` per beat).
 
-Poses: talk, calm, smile, explain/present, both, hi/wave, point_up, point_side, one, count, count3, shrug, shocked,
+Poses (all three presenters): talk, calm, smile, explain/present, both, hi/wave, point_up, point_side, one, count, count3, shrug, shocked,
 gasp, oops, excited, shh, thumbs_up, think, wait, stop, facepalm, clasp, arms_crossed. Moods on the talk arms:
-laugh, nervous, stressed, sad, angry, bored, skeptical, wink, cry, panic. See `docs/kai-poses.jpg`.
-`avatar_colors` keys: skin, skinSh, hair, hairHi, shirt, shirtSh, shirtHi, cuff, tee, iris, shadow, mark.
+laugh, nervous, stressed, sad, angry, bored, skeptical, wink, cry, panic. See `docs/kai-poses.jpg` and `docs/echo-poses.jpg`.
+`avatar_colors` keys: skin, skinSh, hair, hairHi, shirt, shirtSh, shirtHi, cuff, tee, iris, shadow, mark; for Echo also
+led, face, hat, hatHi, band, rim, chain (his hands are `skin`).
 
 ## Make your own presenter
 
@@ -201,13 +236,13 @@ When someone asks for their own character, pick the lightest route that gets the
 1. **Recolour** Kai or Maya: `"avatar_colors": {"skin": "#8d5a3b", "hair": "#c9a227", "shirt": "#1f6f8b", ...}`.
    Enough for a different skin tone, hair colour or outfit.
 2. **A new look in code** (new hair, face details, accessories), drawn on the same rig so every pose, mood, blink and
-   lip-sync keeps working. Maya is the worked example: in `engine/avatar.js` search for `FEM`. A look is a set of
+   lip-sync keeps working. Maya is the worked example: in `engine/avatar.js` search for `FEM`. Echo (`BOT`) shows
+   how to replace the whole face: Kai's face is hidden and Echo's is drawn in its own group from the same state. A look is a set of
    extra shapes in the existing groups (long hair goes in `backHair` behind the body, side locks in `body`, fringe,
    lashes and earrings in `head`) plus a palette that overrides `C`. To add one:
-   - add a flag next to `FEM` (for example `const ROBOT = A.look === 'robot'`), a palette for it next to Maya's, and
+   - add a flag next to `FEM` (for example `const RIO = A.look === 'rio'`), a palette for it next to Maya's, and
      its shapes in the same places Maya's go; keep the head, eyes and mouth geometry so the face still animates;
-   - register the name in `LOOKS` at the top of `beatreel.py` (`"rio": "robot"`); add the look to `FEMALE_LOOKS` if it
-     should default to a female voice;
+   - register the name in `LOOKS` in `beatreel.py` (`"rio": "rio"`) and its default voice in `LOOK_VOICE`;
    - use it with `"character": "rio"`, run `board` on a short script and check a few poses (`hi`, `shrug`, `excited`,
      `think`) at full size before rendering.
 3. **A character you already have** (drawn, 3D or filmed): put one transparent video (webm with alpha) in a folder
@@ -221,5 +256,6 @@ The page is one paused GSAP timeline (`window.__timelines.reel`). To screenshot 
 ## Adding a scene type
 
 Add a builder to `B` in `engine/beats.js` (`(o, el, t) => {...}`; change state with `tl.set(...)`/tweens at
-absolute times, never callbacks, so any frame can render in any order), its CSS in `engine/style.css`, and any new
-time keys (`somethingAt`) to `TIME_ONE` / `TIME_LISTS` in `beatreel.py` so `"word:x"` resolves.
+absolute times, never callbacks, so any frame can render in any order) and its CSS in `engine/style.css`. Keys
+ending in `At` resolve `"word:x"` times on their own; a time key named otherwise goes in `TIME_ONE` / `TIME_LISTS` in
+`beatreel.py`.

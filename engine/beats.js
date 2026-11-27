@@ -17,7 +17,8 @@
   const on = (el, t) => { tl.set(el, { attr: { 'data-on': 0 } }, 0); tl.set(el, { attr: { 'data-on': 1 } }, t); };
   // seeded random, so a frame always renders the same
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  st.className = 't-' + (R.theme || 'studio') + ' bg-' + (R.bg || 'grid') + (R.wide ? ' wide' : '') + (R.flashes ? ' flashmode' : '');
+  st.className = 't-' + (R.theme || 'studio') + ' bg-' + (R.bg || 'grid') + (R.wide ? ' wide' : '') + (R.flashes ? ' flashmode' : '') + (R.skin ? ' sk-' + R.skin : '');
+  if (R.theme === 'kit' && !R.skin) tl.fromTo(st, { backgroundPosition: '0px 0px' }, { backgroundPosition: '0px -360px', duration: R.dur, ease: 'none', immediateRender: true }, 0);
   Object.entries(R.colors || {}).forEach(([k, v]) => st.style.setProperty('--' + k, v));   // "colors": {"accent": "#0a7", "bg": "#fff8ee", ...}
   const FW = R.W || 1080, FH = R.H || 1920, CX = R.wide && !R.nopres ? 700 : FW / 2;
   const POP = R.theme !== 'paper';   // studio / night: words pop up; paper: words fade in grey and turn ink
@@ -36,6 +37,20 @@
 
   // ---- background floods (a beat can turn the page red / black) and halftone wipes
   const flood = document.getElementById('flood');
+  // colour floods (style packs): "floods": [{t0, t1, bg, ink: 'light'|'dark', itc, from: [x%, y%], kind: 'circle'|'sweep'}]
+  (R.floods || []).forEach((f, k) => {
+    const d = document.createElement('div'); d.className = 'fld'; d.style.background = f.bg; d.style.zIndex = k + 1; flood.parentNode.insertBefore(d, flood.nextSibling);
+    const [fx, fy] = f.from || [50, 50], dur = f.dur ?? .55, a = Math.max(0, f.t0 - dur * .5);
+    const cl0 = f.kind === 'sweep' ? 'inset(0 100% 0 0)' : `circle(0% at ${fx}% ${fy}%)`, cl1 = f.kind === 'sweep' ? 'inset(0 0% 0 0)' : `circle(150% at ${fx}% ${fy}%)`;
+    tl.set(d, { visibility: 'hidden' }, 0); tl.set(d, { visibility: 'visible' }, a);
+    tl.fromTo(d, { clipPath: cl0 }, { clipPath: cl1, duration: dur, ease: 'power3.inOut', immediateRender: false }, a);
+    const nx = (R.floods[k + 1] && Math.abs(R.floods[k + 1].t0 - f.t1) < .05) ? R.floods[k + 1] : null;
+    if (nx) tl.set(d, { visibility: 'hidden' }, f.t1 + (nx.dur ?? .55) * .5 + .02);
+    else if (f.t1 < R.dur - .05) tl.to(d, { clipPath: cl0, duration: dur, ease: 'power3.inOut' }, f.t1 - dur * .5);
+    const dark = f.ink === 'dark';
+    tl.set(st, { '--ink': dark ? '#141414' : '#fff', '--mute': dark ? 'rgba(20,20,20,.38)' : 'rgba(255,255,255,.42)', '--meta': dark ? 'rgba(20,20,20,.7)' : 'rgba(255,255,255,.7)', '--itc': f.itc || '' }, f.t0);
+    if (!nx) tl.set(st, { '--ink': '', '--mute': '', '--meta': '', '--itc': '' }, f.t1);
+  });
   R.beats.forEach(b => {
     const col = b.bg === 'red' ? (getComputedStyle(st).getPropertyValue('--accent').trim() || '#e8452c') : b.bg === 'black' ? '#0d0d0d' : null;
     if (col) { tl.set(flood, { background: col, opacity: 1 }, b.t0); tl.set(flood, { opacity: 0 }, b.t1);
@@ -500,13 +515,26 @@
     vis(s_, t, t + .7); tl.fromTo(s_, { x: 0, y: 0, scale: 1.2, opacity: 1 }, { x: Math.cos(ang) * r, y: Math.sin(ang) * r, scale: .2, opacity: 0, duration: .65, ease: 'power3.out', immediateRender: false }, t); } };
   function place(o, parent, owner) {
     // the moving wrapper (.h) holds the built object, so the object's shadow can sit behind its own background
-    const e = $('div', 'h', parent), inner = $('div', '', e); const t = o.at, u = o.until ?? owner?.until ?? R.dur;
+    const e = $('div', 'h', parent), inner = $('div', '', e); const t = o.at, u = o.until ?? owner?.until ?? R.dur; e.dataset.type = o.type;
+    const kit = typeof KIT_TYPES !== 'undefined' && KIT_TYPES.has(o.type);
+    if (kit) { o.pop ??= false; o.float ??= false; o.end ??= u - .12; }   // style-pack scenes bring their own entrances; "end" = when they wrap up
+    Object.keys(o).forEach((k) => { if (k.endsWith('Svg') && o[k.slice(0, -3)] == null) o[k.slice(0, -3)] = o[k]; });   // "claudeIcon" -> o.claude
     (B[o.type] || B.card)(o, inner, t);
+    if (R.swap || kit) {   // "swap": {"old words": "new words"} rewrites fixed text inside any scene; a key left out of a style-pack scene shows nothing
+      const tw = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT); let n;
+      while ((n = tw.nextNode())) { let v = n.nodeValue; for (const [a_, b_] of Object.entries(R.swap || {})) v = v.split(a_).join(b_); if (kit) v = v.replace(/\bundefined\b/g, ''); n.nodeValue = v; }
+      if (kit) inner.querySelectorAll('img[src="undefined"], img:not([src]), video[src="undefined"]').forEach((m) => { m.style.visibility = 'hidden'; }); }
+    if (kit && !inner.dataset.maxh) inner.dataset.maxh = o.maxH ?? Math.round(720 + (1 - (R.avatar?.scale ?? 1)) * 890);
     // zone for a scene: under the caption, above Kai's head (or the whole frame without a presenter)
     const Z = R.wide ? [200, 1020] : R.nopres ? [300, 1700] : [300, 1235], ZC = (Z[0] + Z[1]) / 2;
     e.style.left = (o.x ?? (owner ? (owner.w || 920) / 2 : CX)) + 'px'; e.style.top = (o.y ?? (owner ? (owner.h || 760) / 2 : ZC)) + 'px'; e.style.zIndex = o.z ?? 1;
     let S1 = (o.scale || 1) * (owner ? 1 : (R.heroScale ?? 1.3));
-    if (!owner && o.fit !== false) {   // keep it inside the frame: scale down to fit 960 px wide and the zone's height
+    const full = kit && !owner && inner.offsetWidth >= FW - 40 && inner.offsetHeight >= FH - 120;   // a whole-frame set: fills the frame, presenter in front
+    if (full) {   // "set_shift": push whole-frame sets below a top caption; their top edge fades into the stage
+      const sh = R.nopres || ['mgbg', 'mgpill', 'ztguide'].includes(o.type) ? 0 : (o.shift ?? (typeof KIT_SHIFT !== 'undefined' && KIT_SHIFT[o.type]) ?? R.setShift ?? 0);
+      S1 = o.scale || 1; e.style.left = (o.x ?? FW / 2) + 'px'; e.style.top = (o.y ?? FH / 2 + sh) + 'px';
+      if (sh) inner.style.maskImage = inner.style.webkitMaskImage = `linear-gradient(180deg, transparent 0, #000 ${Math.round(sh * .9)}px)`; }
+    if (!owner && o.fit !== false && !full) {   // keep it inside the frame: scale down to fit 960 px wide and the zone's height
       const w = inner.offsetWidth, h = inner.offsetHeight, x = o.x ?? CX, xr = R.wide && !R.nopres ? 1330 : FW - 30;
       const capH = !R.nopres && inner.dataset.maxh ? +inner.dataset.maxh : 1e9;   // a scene can cap its height so it stays above the presenter's head
       const maxW = Math.min(R.wide ? 1180 : 980, 2 * Math.min(x - 30, xr - x)), maxH = Math.min((Z[1] - Z[0]) * 1.02, capH);

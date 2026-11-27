@@ -2,19 +2,23 @@
 // Flat fills, no outlines on the figure (form comes from one darker shade per shape), thin lines only on the
 // hands, a soft drop shadow, big head on sloped shoulders, two-bone arms with a cuff, hands with real fingers.
 // Curly dark hair with a fade, no glasses, no beard, open zip hoodie over a white tee. Recolour him with
-// "avatar_colors" in the script.
+// "avatar_colors" in the script. The same rig also draws Maya (look "female") and Echo (look "robot": a fedora, a black
+// visor face with LED eyes and an LED mouth that shows equaliser bars while he talks, an open overshirt and a chain).
 // All motion is state on plain objects tweened by the timeline + one redraw in the timeline's onUpdate,
 // so any frame can be rendered in any order.
 (function () {
   const R = window.REEL, A = R.avatar; if (!A) return;
   const tl = window.__timelines.reel, NS = 'http://www.w3.org/2000/svg';
   const FEM = A.look === 'female';   // "character": "maya": the same rig with long hair, lashes, lips and her own palette
+  const BOT = A.look === 'robot';    // "character": "echo": the robot
   const C = Object.assign({ skin: '#cf9a74', skinSh: '#b57f5b', skinLo: '#a8724f', ear: '#c48d68', line: '#7a4a31',
     hair: '#1f1714', hairHi: '#3b2c25', fade: '#5a4135', brow: '#241a16',
     shirt: '#4d6b5d', shirtSh: '#3c5549', shirtHi: '#5c7c6d', cuff: '#6f8f80', tee: '#f7f4ee', teeSh: '#e2ddd3', cord: '#efe9dc',
     eye: '#ffffff', iris: '#2a1a12', mouth: '#5a1f1c', tongue: '#e2685f', lip: '#9c5a44', shadow: '#1e1b4b', mark: '#4f46e5' },
     FEM ? { skin: '#e3ad86', skinSh: '#c99069', skinLo: '#bb805b', ear: '#daa27c', line: '#8a5638', hair: '#2b1a14', hairHi: '#4a3024', brow: '#2b1a14',
       shirt: '#b8573f', shirtSh: '#964431', shirtHi: '#c96c55', cuff: '#d4826c', mouth: '#7a2633', lip: '#c4566a', iris: '#3a2416', earring: '#e8b54a' } : {},
+    BOT ? { skin: '#0e0d13', skinSh: '#1c1c22', skinLo: '#2a2a32', line: '#55555f', shirt: '#232327', shirtSh: '#17171a', shirtHi: '#3b3b42', cuff: '#2e2e34',
+      tee: '#f3f1ec', teeSh: '#d8d4cb', led: '#8fb2ff', face: '#0a090e', hat: '#18181c', hatHi: '#303038', band: '#2a2a30', rim: '#4a4a55', chain: '#c9ccd3' } : {},
     A.colors || {});
   const W = 1080, H = 900;
   const pres = document.getElementById('pres'), pin = document.getElementById('presin');
@@ -37,7 +41,8 @@
    <clipPath id="avheadclip"><path d="${HEAD}"/></clipPath><clipPath id="avbodyclip"><path d="${BODY}"/></clipPath>
    <clipPath id="avhairclip"><path d="${HAIR}"/></clipPath>
    <clipPath id="aveye0"><ellipse id="aveyec0"/></clipPath><clipPath id="aveye1"><ellipse id="aveyec1"/></clipPath>
-   <clipPath id="avmouthclip"><path id="avmclip" d=""/></clipPath>`;
+   <clipPath id="avmouthclip"><path id="avmclip" d=""/></clipPath>
+   <filter id="avglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>`;
 
   // ---------- everything sits in one group so the whole figure can lean
   const fig = g(svg, {});
@@ -53,8 +58,9 @@
   if (FEM) el('path', { d: 'M418 300 C404 196 464 132 540 132 C616 132 676 196 662 300 C672 420 700 560 716 660 C660 690 600 676 584 610 L496 610 C480 676 420 690 364 660 C380 560 408 420 418 300 Z', fill: C.hair }, backHair);
   // ---------- body: open zip hoodie over a white tee
   const body = g(fig, {});
-  el('path', { d: 'M446 560 C428 486 462 450 502 446 L578 446 C618 450 652 486 634 560 C600 528 480 528 446 560 Z', fill: C.shirtSh }, body);   // hood behind the neck
-  el('path', { d: BODY, fill: C.shirt }, body);
+  if (BOT) el('path', { d: 'M452 556 C458 520 484 504 500 510 L580 510 C596 504 622 520 628 556 C600 534 480 534 452 556 Z', fill: C.shirtSh }, body);   // collar behind the neck
+  else el('path', { d: 'M446 560 C428 486 462 450 502 446 L578 446 C618 450 652 486 634 560 C600 528 480 528 446 560 Z', fill: C.shirtSh }, body);   // hood behind the neck
+  el('path', Object.assign({ d: BODY, fill: C.shirt }, BOT ? { stroke: C.rim, 'stroke-width': 6 } : {}), body);
   const bsh = g(body, { 'clip-path': 'url(#avbodyclip)' });
   el('path', { d: 'M700 540 C760 600 800 760 800 900 L720 900 C730 780 726 640 700 540 Z', fill: C.shirtSh }, bsh);                 // shaded side
   el('path', { d: 'M350 600 C330 680 322 780 322 900 L300 900 L300 600 Z', fill: C.shirtHi, opacity: .6 }, bsh);
@@ -62,26 +68,35 @@
   el('path', { d: 'M588 522 C600 640 606 780 606 900 L586 900 C586 780 582 640 572 540 Z', fill: C.teeSh }, body);
   el('path', { d: 'M492 522 C480 640 474 780 474 900', fill: 'none', stroke: C.shirtSh, 'stroke-width': 9 }, body);                 // zip edges
   el('path', { d: 'M588 522 C600 640 606 780 606 900', fill: 'none', stroke: C.shirtSh, 'stroke-width': 9 }, body);
+  if (!BOT) {
   el('path', { d: 'M452 548 C470 530 488 524 500 528 C494 560 484 590 470 610 C456 596 450 572 452 548 Z', fill: C.shirtHi }, body);  // hood lapels
   el('path', { d: 'M628 548 C610 530 592 524 580 528 C586 560 596 590 610 610 C624 596 630 572 628 548 Z', fill: C.shirtHi }, body);
   el('path', { d: 'M478 600 C476 650 478 690 482 730 M602 600 C604 646 602 680 598 712', fill: 'none', stroke: C.cord, 'stroke-width': 7, 'stroke-linecap': 'round' }, body);  // drawstrings
   el('path', { d: 'M482 724 L483 748 M598 706 L597 730', fill: 'none', stroke: C.shirtSh, 'stroke-width': 9, 'stroke-linecap': 'round' }, body);
   el('path', { d: 'M500 440 L500 520 C516 544 564 544 580 520 L580 440 Z', fill: C.skinSh }, body);                                 // neck
   el('path', { d: 'M500 470 C520 492 560 492 580 470 L580 500 C560 512 520 512 500 500 Z', fill: C.skinLo, opacity: .7 }, body);
+  } else {   // Echo: pointed overshirt collar, a metal neck with rings, a silver chain with a round pendant
+  el('path', { d: 'M500 512 L452 550 L486 606 L510 552 Z', fill: C.shirtHi, stroke: C.rim, 'stroke-width': 3, 'stroke-linejoin': 'round' }, body);
+  el('path', { d: 'M580 512 L628 550 L594 606 L570 552 Z', fill: C.shirtHi, stroke: C.rim, 'stroke-width': 3, 'stroke-linejoin': 'round' }, body);
+  el('path', { d: 'M502 440 L502 522 C518 540 562 540 578 522 L578 440 Z', fill: C.skinSh }, body);
+  el('path', { d: 'M502 470 L578 470 M502 496 L578 496', fill: 'none', stroke: C.skinLo, 'stroke-width': 6 }, body);
+  }
   el('path', { d: 'M494 522 C514 548 566 548 586 522', fill: 'none', stroke: C.teeSh, 'stroke-width': 7, 'stroke-linecap': 'round' }, body);
+  if (BOT) { el('path', { d: 'M504 530 C508 600 522 640 540 648 C558 640 572 600 576 530', fill: 'none', stroke: C.chain, 'stroke-width': 4.5, 'stroke-dasharray': '7 4', 'stroke-linecap': 'round' }, body);
+    el('circle', { cx: 540, cy: 666, r: 17, fill: '#dde0e6', stroke: '#9aa0aa', 'stroke-width': 3 }, body); el('circle', { cx: 540, cy: 666, r: 6, fill: C.led }, body); }
 
   // side locks fall over the shoulders, in front of the hoodie, behind the face
   if (FEM) { el('path', { d: 'M436 292 C410 380 412 500 438 604 C452 650 494 652 502 616 C474 560 466 470 472 380 Z', fill: C.hair }, body);
     el('path', { d: 'M644 292 C670 380 668 500 642 604 C628 650 586 652 578 616 C606 560 614 470 608 380 Z', fill: C.hair }, body);
     el('path', { d: 'M446 360 C436 440 440 520 456 590 M634 360 C644 440 640 520 624 590', fill: 'none', stroke: C.hairHi, 'stroke-width': 7, 'stroke-linecap': 'round' }, body); }
   // ---------- head
-  const head = g(fig, {});
-  const earL = el('ellipse', { cx: 430, cy: 338, rx: 17, ry: 27, fill: C.ear }, head), earR = el('ellipse', { cx: 650, cy: 338, rx: 17, ry: 27, fill: C.ear }, head);
-  el('path', { d: HEAD, fill: C.skin }, head);
-  const hsh = g(head, { 'clip-path': 'url(#avheadclip)' });
+  const head = g(fig, {}), kh = BOT ? g(head, { style: 'display:none' }) : head;   // kh: Kai's / Maya's face (hidden for Echo)
+  const earL = el('ellipse', { cx: 430, cy: 338, rx: 17, ry: 27, fill: C.ear }, kh), earR = el('ellipse', { cx: 650, cy: 338, rx: 17, ry: 27, fill: C.ear }, kh);
+  el('path', { d: HEAD, fill: C.skin }, kh);
+  const hsh = g(kh, { 'clip-path': 'url(#avheadclip)' });
   el('path', { d: 'M660 180 L660 490 L560 490 C624 452 634 400 630 330 C628 270 624 220 600 180 Z', fill: C.skinSh, opacity: .55 }, hsh);   // shaded side of the face
   if (!FEM) { el('rect', { x: 428, y: 250, width: 20, height: 76, fill: C.fade, opacity: .75 }, hsh); el('rect', { x: 632, y: 250, width: 20, height: 76, fill: C.fade, opacity: .85 }, hsh); }  // fade at the temples
-  const feat = g(head, {});
+  const feat = g(kh, {});
   el('ellipse', { cx: 470, cy: 388, rx: 20, ry: 11, fill: 'rgba(230,110,90,.20)' }, feat); el('ellipse', { cx: 606, cy: 388, rx: 20, ry: 11, fill: 'rgba(230,110,90,.20)' }, feat);
   el('path', { d: 'M544 340 C544 362 554 376 556 384 C552 394 534 394 526 388 C536 388 544 384 544 378 Z', fill: C.skinSh }, feat);   // nose
   const eyes = [[494, 330], [586, 330]].map(([x, y], k) => { const e = g(feat, {});
@@ -105,10 +120,44 @@
     [[0, 1], [1, -1]].forEach(([k, s_]) => { const x0 = k ? 606 : 474; el('path', { d: `M${x0} 322 L${x0 - 12 * s_} 312 M${x0 + 2 * s_} 316 L${x0 - 6 * s_} 304`, fill: 'none', stroke: C.brow, 'stroke-width': 4.5, 'stroke-linecap': 'round' }, eyes[k].e); });
     el('circle', { cx: 428, cy: 372, r: 9, fill: C.earring }, head); el('circle', { cx: 652, cy: 372, r: 9, fill: C.earring }, head);
   }
-  if (!FEM) el('path', { d: HAIR, fill: C.hair }, head);
-  const hh = g(head, { 'clip-path': 'url(#avhairclip)' });
+  if (!FEM) el('path', { d: HAIR, fill: C.hair }, kh);
+  const hh = g(kh, { 'clip-path': 'url(#avhairclip)' });
   if (!FEM) el('path', { d: 'M470 176 C482 150 512 140 532 150 M548 140 C572 124 604 134 612 156 M630 170 C648 190 652 220 646 246 M452 214 C462 196 482 190 498 196 M520 190 C540 178 566 180 580 194 M600 200 C614 198 626 208 630 222',
     fill: 'none', stroke: C.hairHi, 'stroke-width': 9, 'stroke-linecap': 'round' }, hh);
+  // ---------- Echo's head: ear discs, black visor face, LED eyes / brows / mouth, fedora
+  let bot = null;
+  if (BOT) { const bh = g(head, {});
+    [422, 658].forEach(x => { el('circle', { cx: x, cy: 340, r: 20, fill: C.band, stroke: C.rim, 'stroke-width': 4 }, bh); el('circle', { cx: x, cy: 340, r: 6, fill: C.led, opacity: .85 }, bh); });
+    el('ellipse', { cx: 540, cy: 338, rx: 122, ry: 134, fill: C.face, stroke: C.rim, 'stroke-width': 7 }, bh);
+    el('path', { d: 'M458 300 C462 262 482 236 512 224', fill: 'none', stroke: '#ffffff', 'stroke-width': 7, 'stroke-linecap': 'round', opacity: .1 }, bh);   // visor sheen
+    const bf = g(bh, {}), glow = g(bf, { filter: 'url(#avglow)', opacity: .75 }), crisp = g(bf, {});
+    const mk = (tag, a) => [el(tag, Object.assign({ fill: C.led }, a), glow), el(tag, Object.assign({ fill: C.led }, a), crisp)];
+    const line = { fill: 'none', stroke: C.led, 'stroke-width': 8, 'stroke-linecap': 'round' };
+    const eyesB = [0, 1].map(() => mk('ellipse', {})), arcs = [0, 1].map(() => mk('path', line)), browB = [0, 1].map(() => mk('path', line));
+    const smileB = mk('path', line), ringB = mk('ellipse', Object.assign({}, line, { 'stroke-width': 7 })), barsB = [0, 1, 2, 3, 4].map(() => mk('rect', { rx: 5 }));
+    // fedora: brim, crown with a pinched top, band with a small LED
+    const hat = g(bh, { transform: 'rotate(-4 540 240)' });
+    el('path', { d: 'M376 248 C376 224 450 214 540 214 C630 214 704 224 704 248 C704 264 630 264 540 262 C450 264 376 264 376 248 Z', fill: C.hat, stroke: C.rim, 'stroke-width': 5 }, hat);
+    el('path', { d: 'M454 236 C448 178 462 124 494 110 C514 102 528 118 540 116 C552 118 566 102 586 110 C618 124 632 178 626 236 Z', fill: C.hat, stroke: C.rim, 'stroke-width': 5, 'stroke-linejoin': 'round' }, hat);
+    el('path', { d: 'M470 214 C468 170 478 136 500 124', fill: 'none', stroke: C.hatHi, 'stroke-width': 9, 'stroke-linecap': 'round' }, hat);
+    el('path', { d: 'M452 204 C500 194 580 194 628 204 L627 234 C580 226 500 226 453 234 Z', fill: C.band }, hat);
+    el('circle', { cx: 604, cy: 216, r: 5, fill: C.led }, hat);
+    const both = (pair, a) => pair.forEach(e => set(e, a));
+    bot = () => { const f = S.f; set(bf, { transform: `translate(${f.turn * 10} 0)` });
+      // eyes: LED ovals; closed (happy, wink) = an arc; the lid squashes them for blinks
+      [0, 1].forEach(k => { const x = (k ? 586 : 494) + f.lookX * 1.4, y = 322 + f.lookY * 1.2, closed = f.happy > .5 || (k === 1 && f.wink > .5);
+        const lid = Math.max(f.lid * .8, f.blink), rx = 15 * f.eyes, ry = Math.max(3, 23 * f.eyes * (1 - lid));
+        both(eyesB[k], { cx: x, cy: y + 23 * f.eyes * lid * .6, rx, ry, opacity: closed ? 0 : 1 });
+        both(arcs[k], { d: `M${x - 18} ${y + 8} Q${x} ${y - 16} ${x + 18} ${y + 8}`, opacity: closed ? 1 : 0 });
+        const by = 278 - (f.brow + (k ? f.brow2 : 0)) * 12, a = f.browA * 8, sd = k ? 1 : -1, cx = k ? 586 : 494, show = Math.min(1, (Math.abs(f.brow) + Math.abs(f.browA) + f.brow2) * 1.4);
+        both(browB[k], { d: `M${cx + sd * 18} ${by + 3 - a} L${cx - sd * 16} ${by + a}`, opacity: show * .9 }); });
+      // mouth: a smile line when quiet, equaliser bars while talking, a ring when shocked
+      const o = Math.max(f.open, f.grin > .5 ? .3 : 0), y0 = 414, sm = f.smile;
+      const shock = f.shock > .5, talk = !shock && o >= .12;
+      both(ringB, { cx: 540, cy: y0 + 4, rx: 16 + o * 6, ry: 14 + o * 10, opacity: shock ? 1 : 0 });
+      both(smileB, { d: `M${506 - sm * 4} ${y0 - sm * 7} Q540 ${y0 + sm * 20} ${574 + sm * 4} ${y0 - sm * 7}`, opacity: !shock && !talk ? 1 : 0 });
+      barsB.forEach((pair, k) => { const h = 8 + o * 44 * (.45 + .55 * Math.abs(Math.sin(f.eq * 1.7 + k * 2.1))) * (k === 2 ? 1 : k % 2 ? .85 : .6);
+        both(pair, { x: 540 + (k - 2) * 17 - 5.5, y: y0 + 2 - h / 2, width: 11, height: h, opacity: talk ? 1 : 0 }); }); }; }
   // sweat drops + thought bubble
   const drop = 'M0 -16 C-9 0 -11 10 -4 16 C4 22 14 14 10 2 C8 -4 4 -10 0 -16 Z';
   const sweat = [el('path', { d: drop, fill: '#dff0ff', stroke: '#7fa9cf', 'stroke-width': 2.5, transform: 'translate(424 262)', opacity: 0 }, head),
@@ -121,7 +170,7 @@
   const arms = g(fig, {});
   const SW = 76, HS = 1.25;
   const mkArm = () => { const a = g(arms, {});
-    const lo = el('path', { d: '', fill: 'none', stroke: C.shirtSh, 'stroke-width': SW, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, a);
+    const lo = el('path', { d: '', fill: 'none', stroke: BOT ? C.rim : C.shirtSh, 'stroke-width': SW, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, a);
     const hi = el('path', { d: '', fill: 'none', stroke: C.shirt, 'stroke-width': SW - 12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, a);
     const hand = g(a, {});
     const fingers = [0, 1, 2, 3].map(() => el('rect', { fill: C.skin, stroke: C.line, 'stroke-width': 2.6 }, hand));
@@ -192,7 +241,7 @@
   const arm0 = q => ({ x: q.x, y: q.y, r: q.r, ta: q.ta ?? -58, sp: q.sp ?? .4, flip: q.flip || 0, el: q.el || 0, wv: q.wv || 0, f0: q.f[0], f1: q.f[1], f2: q.f[2], f3: q.f[3], f4: q.f[4] });
 
   // ---------- state + redraw
-  const S = { a: [arm0(REST(0)), arm0(REST(1))], f: Object.assign({ open: 0, blink: 0, nod: 0, wave: 0, bob: 0, sway: 0 }, face0) };
+  const S = { a: [arm0(REST(0)), arm0(REST(1))], f: Object.assign({ open: 0, blink: 0, nod: 0, wave: 0, bob: 0, sway: 0, eq: 0 }, face0) };
   const FX = [-25.5, -8.5, 8.5, 25.5], FL = [50, 58, 54, 42], FA = [-15, -5, 5, 15];
   function drawArm(k) { const s = S.a[k], a = ARM[k], side = k ? 1 : -1, f = S.f;
     const sx = SHO[k][0], sy = SHO[k][1] - f.shrug * 18;
@@ -248,7 +297,7 @@
         mLip.setAttribute('d', `M528 ${ty + h + 15} Q540 ${ty + h + 19} 552 ${ty + h + 15}`); }
       mOpen.setAttribute('d', d); document.getElementById('avmclip').setAttribute('d', d); }
     sweat.forEach(s => s.setAttribute('opacity', f.sweat)); qb.setAttribute('opacity', f.q);
-    fig.setAttribute('transform', `rotate(${f.sway * .7} 540 900)`); }
+    fig.setAttribute('transform', `rotate(${f.sway * .7} 540 900)`); if (bot) bot(); }
   function redraw() { drawArm(0); drawArm(1); drawFace(); }
 
   // ---------- timeline: poses per beat, mouth per word, blinks, reactions
@@ -263,6 +312,7 @@
   // mouth on every word (bigger for longer words); the hands and head beat along on the stronger words
   let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   A.words.forEach((w, i) => { const v = Math.min(.9, .38 + w.n * .055); tl.to(S.f, { open: v, duration: .07, ease: 'power1.out' }, w.t);
+    if (BOT) tl.to(S.f, { eq: i + 1, duration: Math.max(.1, w.d), ease: 'none' }, w.t);   // Echo's equaliser moves through each word
     tl.to(S.f, { open: .04, duration: .09, ease: 'power1.in' }, w.t + Math.max(.1, Math.min(w.d * .65, .28)));
     if (w.n > 3) { tl.to(S.f, { bob: -9 - rnd() * 6, duration: .09, ease: 'power2.out' }, w.t); tl.to(S.f, { bob: 0, duration: .2, ease: 'sine.inOut' }, w.t + .1); }
     if (w.n > 5) tl.to(S.f, { nod: 1, duration: .12, yoyo: true, repeat: 1, ease: 'sine.inOut' }, w.t);

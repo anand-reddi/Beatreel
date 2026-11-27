@@ -36,8 +36,13 @@ catalogue of every scene: [docs/tour.mp4](docs/tour.mp4).
 - **Market & money scenes**: a split-flap board, a leaderboard with a crown, a cash counter with bill stacks, slot
   reels, a stock quote, a receipt, a trading app, an ownership pie, a stock certificate, an ID badge and more, for
   numbers-heavy stories (`examples/ipo/`). People in them get cartoon faces with `"av": "face:<name>"`.
-- **Two presenters drawn in code**: Kai and Maya (`"character": "maya"`), on screen the whole video: lip movement on every word, blinks,
-  25+ poses and moods (`docs/kai-poses.jpg`), and he moves between left, centre and right along the bottom.
+- **Ten style packs, about 160 more scenes**: `"style": "flow"` (or fluid, code, devkit, objects, world, social,
+  workshop, showcase, flood) switches to black grid paper with red accents and a set of scenes made for that look:
+  app and repo cards, lit physical sets, full-frame rooms, kinetic type on colour floods. Every scene and its keys:
+  [docs/STYLES.md](docs/STYLES.md); a whole script: `examples/tide/`.
+- **Three presenters drawn in code**: Kai, Maya (`"character": "maya"`) and Echo, a robot with a fedora and an LED
+  face (`"character": "echo"`), on screen the whole video: lip movement (Echo's mouth is an equaliser) on every word, blinks,
+  25+ poses and moods (`docs/kai-poses.jpg`, `docs/echo-poses.jpg`), and he moves between left, centre and right along the bottom.
   Recolour them, ask your coding agent to draw a new presenter on the same rig (SKILL.md, "Make your own
   presenter"), plug in your own character video, or leave the presenter out.
 - **Sound effects built in**: 12 short code-made sounds (pops, ticks, a whoosh, an impact, typing, chimes) in
@@ -128,6 +133,7 @@ the next, each starting on its `at`. The full reference (every scene type and ke
 | `examples/coffee/coffee-16x9.json` | the same script as a 16:9 video, plain background, green accent |
 | `examples/cold-battery/` | 23 s, Maya with a female voice (`af_heart`) and the music bed |
 | `examples/tour/` | 34 s, no presenter, one beat per scene type: a quick catalogue of what the engine draws |
+| `examples/tide/` | 16 s, the `flow` style pack with Echo: search results, a repo card, terminals, flip cards |
 
 ## Voice
 
@@ -135,7 +141,7 @@ the next, each starting on its `at`. The full reference (every scene type and ke
 "voice": {"name": "af_heart", "speed": 1.1, "say": {"SQL": "sequel", "Nguyen": "/wˈɪn/"}}
 ```
 
-By default Kai speaks with `am_michael` and Maya with `af_heart`. `name` is any Kokoro voice: American `af_heart`, `af_bella`, `af_nicole`, `am_michael`, `am_fenrir` ...,
+By default Kai speaks with `am_michael`, Maya with `af_heart` and Echo with `am_echo`. `name` is any Kokoro voice: American `af_heart`, `af_bella`, `af_nicole`, `am_michael`, `am_fenrir` ...,
 British `bf_emma`, `bm_george` ... (the full list is on the
 [Kokoro model card](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md)). `say` fixes a word for this
 script, either as plain respelling or as phonemes between slashes; `core/lexicon.json` holds fixes for every script.
@@ -163,7 +169,8 @@ whole new look, copy the `#stage.t-studio` block at the end of `engine/style.css
 
 ## Presenter
 
-- Kai (default) or Maya (`"character": "maya"`, the same poses and moods, long hair, her own palette): `"pose"` per beat, `"kai": "left" | "center" | "right"` per beat (otherwise he moves on his
+- Kai (default), Maya (`"character": "maya"`, the same poses and moods, long hair, her own palette) or Echo
+  (`"character": "echo"`, the robot): `"pose"` per beat, `"kai": "left" | "center" | "right"` per beat (otherwise he moves on his
   own; `"presenter_move": false` keeps him centred), `"avatar_colors": {"shirt": "#2d4f8a", "hair": "#5a3a22", ...}` to recolour,
   `"presenter": false` on a beat to hide him for it, `"character": "none"` to leave him out entirely.
 - Your own character: `"character": "path/to/folder"` with a `character.json` and one transparent video holding a

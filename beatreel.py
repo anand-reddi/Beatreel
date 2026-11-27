@@ -48,10 +48,14 @@ def norm(w): return re.sub(r"[^a-z0-9$%'-]", "", w.lower().replace("’", "'"))
 def load(path):
     sc = json.load(open(path)); sc["_dir"] = os.path.dirname(os.path.abspath(path))
     sc["_name"] = sc.get("name") or os.path.splitext(os.path.basename(path))[0]
+    st = sc.get("style")
+    if st:
+        if st not in STYLES: raise SystemExit(f'unknown style {st!r}; styles: {", ".join(STYLES)}')
+        for k, v in STYLES[st].items(): sc[k] = {**v, **sc[k]} if isinstance(v, dict) and isinstance(sc.get(k), dict) else sc.get(k, v)
     # the voice module reads "scenes" with "lines": a beat is a scene
     sc["scenes"] = [{"lines": b["lines"], **({"pause_before": b["pause_before"]} if "pause_before" in b else {})} for b in sc["beats"]]
-    # a voice that matches the presenter: Kai speaks with a male stock voice, Maya with a female one
-    sc.setdefault("voice", {}).setdefault("name", "af_heart" if LOOKS.get(sc.get("character", "kai")) in FEMALE_LOOKS else "am_michael")
+    # a voice that matches the presenter: Kai and Maya speak with a male / female stock voice, Echo with Kokoro's "am_echo"
+    sc.setdefault("voice", {}).setdefault("name", LOOK_VOICE.get(LOOKS.get(sc.get("character", "kai")), "am_michael"))
     return sc
 
 
@@ -104,6 +108,7 @@ def faces(spec, work):
 
 
 def icon(name, size=120, color="#111"):
+    if isinstance(name, str) and name.lstrip().startswith("<"): return name   # already an svg
     from core import icons
     return icons.svg(name, size, color)
 
@@ -132,9 +137,22 @@ def blocks(tm, max_words=7):
     return [{"start": c[0]["t"], "words": c} for c in out]
 
 
+# style packs (engine/kit.js): "style": name sets these defaults (anything set in the script wins)
+STYLES = {   # the style packs draw the presenter a little smaller, so their scenes get more of the frame
+    "fluid": {"theme": "kit", "skin": "ref"}, "code": {"theme": "kit", "skin": "ref"}, "devkit": {"theme": "kit", "skin": "ref"},
+    "objects": {"theme": "kit", "skin": "ref"}, "world": {"theme": "kit"}, "social": {"theme": "kit"}, "workshop": {"theme": "kit", "set_shift": 170},
+    "showcase": {"theme": "kit"}, "flow": {"theme": "kit"}, "flood": {"theme": "kit"}, "market": {},
+}
+for _k in STYLES:
+    if _k != "market": STYLES[_k]["presenter"] = {"scale": .86}
+KIT_TIME_ONE, KIT_TIME_LISTS = ("end", "chipT", "osAt2", "fix"), ("at3", "osAts", "ats")   # style-pack time keys without "At"
+ICON_RE = re.compile(r"^(simple-icons|lucide|logos|devicon|tabler|fluent-emoji-flat):[\w-]+(#[0-9a-fA-F]{3,8})?$")
+MEDIA_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".mp4", ".webm", ".mov")
+
+
 # code-drawn presenters (engine/avatar.js): name -> look. Add your own here after drawing it in avatar.js.
-LOOKS = {"kai": "male", "maya": "female"}
-FEMALE_LOOKS = {"female"}
+LOOKS = {"kai": "male", "maya": "female", "echo": "robot"}
+LOOK_VOICE = {"male": "am_michael", "female": "af_heart", "robot": "am_echo"}   # each presenter's stock voice
 
 
 def size(sc):
@@ -177,6 +195,29 @@ def build(sc, tm, work):
             src = v if os.path.isabs(v) else os.path.join(sc["_dir"], v); dst = "assets/" + os.path.basename(src)
             shutil.copy(src, os.path.join(work, "page", dst)); return dst
         if "av" in o: o["av"] = face_or_file(o["av"])
+        def deep(x, top_=False):   # any "...At" / "at" time, iconify name or media file, at any depth of the item
+            if isinstance(x, dict):
+                y = {}
+                for k, v in x.items():
+                    if top_ and (k in TIME_ONE or k in TIME_LISTS or k in ("at", "until", "children")): y[k] = v; continue   # done above / by prep()
+                    if k == "hide" and isinstance(v, list): y[k] = [[r3(at_time(z, tm, i, t0)) for z in p_] for p_ in v]; continue   # [[from, to], ...]
+                    if k == "edges" and isinstance(v, list): y[k] = [list(p_[:2]) + [r3(at_time(z, tm, i, t0)) for z in p_[2:4]] + list(p_[4:]) for p_ in v]; continue
+                    if k in KIT_TIME_LISTS and isinstance(v, list) and all(isinstance(z, (int, float, str)) for z in v): y[k] = [r3(at_time(z, tm, i, t0)) for z in v]; continue
+                    if (k.endswith("At") or k == "at" or k in KIT_TIME_ONE) and isinstance(v, (int, float, str)) and not (isinstance(v, str) and not v.startswith(("word:", "next:"))):
+                        y[k] = r3(at_time(v, tm, i, t0))
+                    elif k.endswith("At") and isinstance(v, list) and v and all(isinstance(z, (int, float, str)) for z in v):
+                        y[k] = [r3(at_time(z, tm, i, t0)) for z in v]
+                    else: y[k] = deep(v)
+                return y
+            if isinstance(x, list): return [deep(v) for v in x]
+            if isinstance(x, str) and ICON_RE.match(x):
+                n, _, col = x.partition("#"); return icon(n, 120, "#" + col if col else None)   # no colour: the scene's text colour
+            if isinstance(x, str) and x.lower().endswith(MEDIA_EXT) and not x.startswith(("http", "data:")) and len(x) < 300:
+                src = x if os.path.isabs(x) else os.path.join(sc["_dir"], x)
+                if os.path.exists(src):
+                    dst = "assets/" + os.path.basename(src); shutil.copy(src, os.path.join(work, "page", dst)); return dst
+            return x
+        if o["type"] not in ("video", "clip"): o = deep(o, True)
         for k in NESTED:
             if k not in o: continue
             one = isinstance(o[k], dict); lst = [o[k]] if one else o[k]
@@ -184,7 +225,6 @@ def build(sc, tm, work):
             out_ = []
             for d_ in lst:
                 d_ = dict(d_)
-                if "at" in d_: d_["at"] = r3(at_time(d_["at"], tm, i, t0))
                 if d_.get("icon"): d_["svg"] = icon(d_["icon"], 96, d_.get("color", "#111"))
                 if "av" in d_: d_["av"] = face_or_file(d_["av"])
                 out_.append(d_)
@@ -235,6 +275,9 @@ def build(sc, tm, work):
             "cams": cams, "reacts": reacts, "kaiMove": sc.get("presenter_move", True), "fx": sc.get("fx", True), "heroScale": sc.get("hero_scale", 1.3),
             "bg": sc.get("bg", "grid"), "colors": sc.get("colors", {}), "W": W, "H": H, "wide": W > H}
     fill_gaps(items, dur)
+    for k in ("skin", "floods", "swap"):
+        if sc.get(k): reel[k] = sc[k]
+    if sc.get("set_shift"): reel["setShift"] = sc["set_shift"]
     if sc.get("caption_y"): reel["capY"] = sc["caption_y"] if isinstance(sc["caption_y"], list) else [sc["caption_y"]] * 2
     fl = []
     for i, (b, (t0, t1)) in enumerate(zip(sc["beats"], bounds)):   # presenter cutaways: "flash": ["word:x", seconds]
@@ -252,7 +295,7 @@ def build(sc, tm, work):
         words = [{"t": w["t"], "d": r3((ws[k + 1]["t"] if k + 1 < len(ws) else w["t"] + .3) - w["t"]), "n": len(re.sub(r"[^A-Za-z0-9]", "", w["w"]))} for k, w in enumerate(ws)]
         P = sc.get("presenter", {}); wide = W > H
         reel["avatar"] = {"poses": [{"t0": t0, "pose": b.get("pose", "talk")} for b, (t0, _) in zip(sc["beats"], bounds)], "words": words,
-                          "top": P.get("y", 470 if wide else 1060), "scale": P.get("scale", .8 if wide else 1), "cx": P.get("x", 1530 if wide else 540),
+                          "top": P.get("y", 470 if wide else round(1960 - 900 * P.get("scale", 1))), "scale": P.get("scale", .8 if wide else 1), "cx": P.get("x", 1530 if wide else 540),
                           "look": LOOKS.get(sc.get("character", "kai"), "male"), "colors": sc.get("avatar_colors", {})}
         reel["presenter"] = {"headX": .5, "headY": .31}
     else:
@@ -308,6 +351,9 @@ def page(sc, tm, work):
     pg = os.path.join(work, "page"); shutil.rmtree(pg, ignore_errors=True); os.makedirs(os.path.join(pg, "assets"))
     shutil.copytree(os.path.join(HERE, "engine", "fonts"), os.path.join(pg, "fonts"))
     for f in ("beats.js", "avatar.js", "style.css", "worldmap.js", "market.js"): shutil.copy(os.path.join(HERE, "engine", f), pg)
+    shutil.copy(os.path.join(HERE, "engine", "kit-bg.png"), pg)
+    bj = open(os.path.join(pg, "beats.js")).read(); hook = "  function place(o, parent, owner) {"   # style packs share beats.js scope
+    open(os.path.join(pg, "beats.js"), "w").write(bj.replace(hook, open(os.path.join(HERE, "engine", "kit.js")).read() + "\n" + hook, 1))
     shutil.copy(gsap_js(), os.path.join(pg, "gsap.min.js"))
     reel, bounds, cues = build(sc, tm, work)
     src, pres = presenter(sc, bounds, tm["duration"])
