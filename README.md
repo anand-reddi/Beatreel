@@ -23,6 +23,26 @@ It runs entirely on your machine. No accounts, no API keys, no cloud voice.
 The GIFs are silent 9-second previews; click one for the full video with voice, sound effects and music. A
 catalogue of every scene: [docs/tour.mp4](docs/tour.mp4).
 
+**Ten style packs** (`"style": "flow"` and so on), each with its own scenes on black grid paper. Every demo is a
+script in `examples/styles/` (flow is `examples/tide/`); the scenes and their keys are in [docs/STYLES.md](docs/STYLES.md).
+
+<table>
+<tr>
+<td align="center"><a href="docs/styles/fluid.mp4"><img src="docs/styles/fluid.gif" width="150" alt="fluid style, with Kai"></a><br><sub><b>fluid</b> · Kai</sub></td>
+<td align="center"><a href="docs/styles/code.mp4"><img src="docs/styles/code.gif" width="150" alt="code style, with Echo"></a><br><sub><b>code</b> · Echo</sub></td>
+<td align="center"><a href="docs/styles/devkit.mp4"><img src="docs/styles/devkit.gif" width="150" alt="devkit style, with Maya"></a><br><sub><b>devkit</b> · Maya</sub></td>
+<td align="center"><a href="docs/styles/objects.mp4"><img src="docs/styles/objects.gif" width="150" alt="objects style, with Kai"></a><br><sub><b>objects</b> · Kai</sub></td>
+<td align="center"><a href="docs/styles/world.mp4"><img src="docs/styles/world.gif" width="150" alt="world style, with Echo"></a><br><sub><b>world</b> · Echo</sub></td>
+</tr>
+<tr>
+<td align="center"><a href="docs/styles/social.mp4"><img src="docs/styles/social.gif" width="150" alt="social style, with Maya"></a><br><sub><b>social</b> · Maya</sub></td>
+<td align="center"><a href="docs/styles/workshop.mp4"><img src="docs/styles/workshop.gif" width="150" alt="workshop style, with Kai"></a><br><sub><b>workshop</b> · Kai</sub></td>
+<td align="center"><a href="docs/styles/showcase.mp4"><img src="docs/styles/showcase.gif" width="150" alt="showcase style, with Echo"></a><br><sub><b>showcase</b> · Echo</sub></td>
+<td align="center"><a href="docs/styles/flow.mp4"><img src="docs/styles/flow.gif" width="150" alt="flow style, with Echo"></a><br><sub><b>flow</b> · Echo</sub></td>
+<td align="center"><a href="docs/styles/flood.mp4"><img src="docs/styles/flood.gif" width="150" alt="flood style, with Maya"></a><br><sub><b>flood</b> · Maya</sub></td>
+</tr>
+</table>
+
 ## What it has
 
 - **A voice**: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), 50+ stock voices, with a pronunciation

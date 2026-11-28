@@ -515,8 +515,8 @@
     vis(s_, t, t + .7); tl.fromTo(s_, { x: 0, y: 0, scale: 1.2, opacity: 1 }, { x: Math.cos(ang) * r, y: Math.sin(ang) * r, scale: .2, opacity: 0, duration: .65, ease: 'power3.out', immediateRender: false }, t); } };
   function place(o, parent, owner) {
     // the moving wrapper (.h) holds the built object, so the object's shadow can sit behind its own background
-    const e = $('div', 'h', parent), inner = $('div', '', e); const t = o.at, u = o.until ?? owner?.until ?? R.dur; e.dataset.type = o.type;
-    const kit = typeof KIT_TYPES !== 'undefined' && KIT_TYPES.has(o.type);
+    const e = $('div', 'h', parent), inner = $('div', '', e); const t = o.at; let u = o.until ?? owner?.until ?? R.dur; e.dataset.type = o.type;
+    const kit = typeof KIT_TYPES !== 'undefined' && KIT_TYPES.has(o.type), base = kit ? KIT_BASE[o.type] || o.type : o.type;
     if (kit) { o.pop ??= false; o.float ??= false; o.end ??= u - .12; }   // style-pack scenes bring their own entrances; "end" = when they wrap up
     Object.keys(o).forEach((k) => { if (k.endsWith('Svg') && o[k.slice(0, -3)] == null) o[k.slice(0, -3)] = o[k]; });   // "claudeIcon" -> o.claude
     (B[o.type] || B.card)(o, inner, t);
@@ -531,9 +531,10 @@
     let S1 = (o.scale || 1) * (owner ? 1 : (R.heroScale ?? 1.3));
     const full = kit && !owner && inner.offsetWidth >= FW - 40 && inner.offsetHeight >= FH - 120;   // a whole-frame set: fills the frame, presenter in front
     if (full) {   // "set_shift": push whole-frame sets below a top caption; their top edge fades into the stage
-      const sh = R.nopres || ['mgbg', 'mgpill', 'ztguide'].includes(o.type) ? 0 : (o.shift ?? (typeof KIT_SHIFT !== 'undefined' && KIT_SHIFT[o.type]) ?? R.setShift ?? 0);
+      const sh = R.nopres || ['mgbg', 'mgpill', 'ztguide'].includes(base) ? 0 : (o.shift ?? KIT_SHIFT[base] ?? R.setShift ?? 0);
       S1 = o.scale || 1; e.style.left = (o.x ?? FW / 2) + 'px'; e.style.top = (o.y ?? FH / 2 + sh) + 'px';
-      if (sh) inner.style.maskImage = inner.style.webkitMaskImage = `linear-gradient(180deg, transparent 0, #000 ${Math.round(sh * .9)}px)`; }
+      if (sh) inner.style.maskImage = inner.style.webkitMaskImage = `linear-gradient(180deg, transparent 0, #000 ${Math.round(sh * .9)}px)`;
+      o.exit ??= 'cut'; if (u < R.dur) u += .07; }   // a set cuts straight to the next one, with no bare frame between
     if (!owner && o.fit !== false && !full) {   // keep it inside the frame: scale down to fit 960 px wide and the zone's height
       const w = inner.offsetWidth, h = inner.offsetHeight, x = o.x ?? CX, xr = R.wide && !R.nopres ? 1330 : FW - 30;
       const capH = !R.nopres && inner.dataset.maxh ? +inner.dataset.maxh : 1e9;   // a scene can cap its height so it stays above the presenter's head

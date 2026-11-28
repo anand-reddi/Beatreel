@@ -6,3 +6,4 @@ build/
 !docs/*.mp4
 .venv/
 videos/
+!docs/styles/*.mp4
