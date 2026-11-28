@@ -1,4 +1,4 @@
-# beatreel
+<h1 align="center"><img src="docs/banner.gif" width="100%" alt="beatreel. Animated explainers. One skill."></h1>
 
 Make explainer videos from a JSON script, vertical (1080×1920) or wide (1920×1080), 30 fps. You write the lines; beatreel speaks them,
 puts the words on screen as they are said, and gives every idea its own animated scene, with a talking presenter
