@@ -87,7 +87,7 @@ The fluid look for developer kits: gauges, repo badges, an agent deck, a slash-c
 | `usage-dashboard` | line, title, logo, kpis, bars, chartAt, barsAt | a usage dashboard: KPIs roll, a line chart draws, bars rise |
 | `heatmap` | cols, title, sub, tip, stats, tipCol, tipRow, tipAt, statsAt | coding activity: a heatmap fills on a diagonal, a tooltip lands on the hottest day |
 | `merge-orbit` | chips, img, name, word, mergeAt, wordAt | everything orbits in and merges into one tile |
-| `boost-gauge` | depth, back, front, title, max, fullAt, chargeAt, titleAt |  |
+| `boost-gauge` | depth, back, front, title, max, fullAt, chargeAt, titleAt | the logo spins in as a 3D coin while the gauge charges to MAX. `front` is the logo; `back` is the same logo in a darker colour for its depth (defaults to `front`) |
 
 ## objects
 

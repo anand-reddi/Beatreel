@@ -524,7 +524,7 @@ Object.assign(B, {
     let streaks = ''; for (let k = 0; k < 28; k++) streaks += `<i style="--a:${(k * 360 / 28 + (k % 3) * 4).toFixed(1)}deg;--d:${(k % 4) * .07}s"></i>`;
     e.innerHTML = `<div class="z-sk">${streaks}</div><svg class="z-gg" viewBox="0 0 900 900"><defs><linearGradient id="zgr" x1="0" x2="1"><stop offset="0" stop-color="#e5372d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs>
       <path class="z-tr" d="${arc(A0, A0 + SW, R)}"/><path class="z-fl" style="stroke-dasharray:${(R * SW * Math.PI / 180).toFixed(1)}" d="${arc(A0, A0 + SW, R)}"/><g class="z-tk">${tk}</g></svg>
-      <div class="z-glow"></div><div class="z-3d"><div class="z-rot">${Array.from({ length: N }, (_, k) => `<div class="z-ly" style="transform:translateZ(${-k * 2.2}px)">${k ? o.back : o.front}</div>`).join('')}</div></div>
+      <div class="z-glow"></div><div class="z-3d"><div class="z-rot">${Array.from({ length: N }, (_, k) => `<div class="z-ly" style="transform:translateZ(${-k * 2.2}px)">${k ? (o.back || o.front) : o.front}</div>`).join('')}</div></div>
       <div class="z-lbl"><b>${esc(o.title || 'Claude Code')}</b></div><div class="z-mx"><span>${esc(o.max || 'MAX')}</span></div><div class="z-pc">0%</div>`;
     const rot = e.querySelector('.z-rot'), fl = e.querySelector('.z-fl'), pc = e.querySelector('.z-pc'), g = e.querySelector('.z-glow');
     tl.fromTo(rot, { z: -900, rotationY: -70, rotationX: 18, opacity: 0 }, { z: 0, rotationY: -32, rotationX: 10, opacity: 1, duration: .8, ease: 'expo.out', immediateRender: true }, t);

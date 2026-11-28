@@ -14,8 +14,8 @@
    ],
    "hero": {
     "type": "boost-gauge",
-    "front": "lucide:bot",
-    "back": "lucide:zap",
+    "front": "lucide:bot#ffffff",
+    "back": "lucide:bot#5a5a62",
     "title": "your agent",
     "titleAt": "word:coding",
     "chargeAt": "word:agent",
